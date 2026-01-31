@@ -9,6 +9,7 @@ LEARNING_RATE = 1e-5
 DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
 EPOCH = 10
 SAVED_MODEL_NAME = "./model.pth"
+SAVED_COMPLETE_MODEL = "./dog_cat_classifier.pt"
 
 def train(): 
     # model = VGGModel()
@@ -69,5 +70,24 @@ def train():
         print(str(correct) + '/' + str(len(test_loader.dataset)))
 
         torch.save(model.state_dict(), SAVED_MODEL_NAME)
+    
+    # Save the complete model for Flutter integration
+    model.eval()
+    example_input = torch.randn(1, 3, 224, 224).to(DEVICE)
+    
+    # Create a traced model for better mobile performance
+    traced_model = torch.jit.trace(model, example_input)
+    torch.jit.save(traced_model, SAVED_COMPLETE_MODEL)
+    
+    # Also save the complete model state
+    torch.save({
+        'model_state_dict': model.state_dict(),
+        'model_class': 'Resnet18Model',
+        'input_size': (1, 3, 224, 224),
+        'classes': ['dog', 'cat']
+    }, SAVED_COMPLETE_MODEL.replace('.pt', '_complete.pt'))
+    
+    print(f"Model saved as {SAVED_COMPLETE_MODEL} for Flutter integration")
+    print(f"Complete model info saved as {SAVED_COMPLETE_MODEL.replace('.pt', '_complete.pt')}")
 
 train()
